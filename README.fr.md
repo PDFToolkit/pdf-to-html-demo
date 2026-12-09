@@ -6,7 +6,7 @@
 de vrais PDF avec leur HTML sémantique, interagir avec les résultats et convertir
 votre propre PDF balisé sans l’envoyer à un serveur.
 
-La version 0.4.3 utilise Reader 0.8.1, HTML 0.8.4 et le core canonique
+La version 0.4.4 utilise Reader 0.8.1, HTML 0.8.4 et le core canonique
 `pdftoolkit/pdf:0.12.4`. Le runtime embarque leurs révisions publiées exactes ;
 les namespaces PHP et les conversions restent inchangés.
 
@@ -100,19 +100,39 @@ n’identifient pas le réglage ou l’extension à l’origine d’une restrict
 
 Les messages distinguent les capacités manquantes, le téléchargement du moteur,
 les contrôles d’intégrité, l’initialisation et le dépassement du délai de
-démarrage des erreurs de conversion d’un PDF. Un échec de démarrage propose un
-rapport local sélectionnable et copiable dans un ticket. Il contient uniquement
-`schemaVersion`, `applicationVersion`, un `code` d’erreur stable, `stage`,
-`runtimeVariant` et les résultats booléens des capacités (`secureContext`,
-`worker`, `webAssembly`, `crypto`, `decompressionStream`). Il ne contient ni nom,
-empreinte ou contenu du PDF, ni message brut d’exception ou trace d’exécution.
-Rien n’est envoyé automatiquement ; vous choisissez de partager le rapport. La
-version de son schéma est 1.
+démarrage des erreurs de conversion d’un PDF. Quand une capacité manque à la
+page elle-même, le message la nomme. Seule une page sans contexte sécurisé est
+invitée à utiliser HTTPS ou localhost. Une page sans WebAssembly ou sans Workers
+est invitée à vérifier les réglages du navigateur et les extensions qui les
+restreignent. L’absence de fonctions Web Crypto ou de `DecompressionStream`
+demande un navigateur récent. Une restriction rencontrée seulement dans le
+Worker de conversion conserve un message général.
 
-Ces contrôles couvrent des configurations où le moteur est indisponible ou
-restreint. L’environnement Firefox 157 sous Arch Linux avec NoScript signalé
-n’a pas été reproduit : cette version ne prouve donc pas la résolution de
-l’échec d’origine. Le rapport local aide à le distinguer sans demander le PDF.
+Un échec de démarrage propose un rapport local sélectionnable et copiable dans
+un ticket. Il contient uniquement `schemaVersion`, `applicationVersion`, un
+`code` d’erreur stable, `stage`, `runtimeVariant` et les résultats booléens des
+capacités (`secureContext`, `worker`, `webAssembly`, `crypto`,
+`decompressionStream`). Il ne contient ni nom, empreinte ou contenu du PDF, ni
+message brut d’exception ou trace d’exécution. Rien n’est envoyé
+automatiquement ; vous choisissez de partager le rapport. La version de son
+schéma est 1.
+
+WebAssembly peut être absent d’une page dans un navigateur qui le prend en
+charge. Deux causes sont connues. La préférence Firefox `javascript.options.wasm`
+le retire lorsqu’elle vaut `false`. NoScript supprime l’objet `WebAssembly` des
+pages et des Workers d’un site qui a sa permission `script` sans sa permission
+`wasm`. Les deux donnent le même rapport : `runtime_capability` à l’étape
+`preparing-input`, avec `webAssembly` seul à `false`. L’application ne peut pas
+les distinguer et ne contourne aucune des deux. Autorisez WebAssembly pour le
+site, puis rechargez la page.
+
+C’est le rapport reçu de l’environnement Firefox 157 sous Arch Linux avec
+NoScript. Les tests de régression le reproduisent dans de vrais moteurs lancés
+avec WebAssembly désactivé : Firefox par cette préférence, Chromium par V8 sans
+ses compilateurs JIT. Ils suppriment aussi l’objet global d’une page et de son
+Worker, comme le fait le code source publié de NoScript. Ils n’exécutent pas
+NoScript lui-même : la cause dans l’environnement signalé reste donc à confirmer
+en y vérifiant la permission `wasm`.
 
 ## Construire et lancer
 
@@ -200,10 +220,11 @@ son contenu, puis contrôle trois apparences distinctes : normale, survolée et
 pressée. Le rapport conserve la géométrie et les empreintes pour l’application
 autonome comme pour son intégration à la documentation.
 Les régressions de démarrage couvrent JSPI fonctionnel ou indisponible, le repli
-vers Asyncify, WebAssembly bloqué, les rapports limités dans les deux langues,
-l’annulation et les délais de démarrage distincts des délais de conversion.
-Les rapports relèvent les versions réelles des navigateurs ; ils ne remplacent
-pas un test de la configuration Firefox 157 signalée.
+vers Asyncify, WebAssembly bloqué dans le Worker, chaque capacité absente de la
+page dans les deux langues, de vrais moteurs lancés avec WebAssembly désactivé,
+les rapports limités, l’annulation et les délais de démarrage distincts des
+délais de conversion. Les rapports relèvent les versions réelles des
+navigateurs ; ils n’exécutent ni Firefox 157 ni NoScript.
 La CI construit le candidat exact et conserve l’application et
 les rapports. Les contrôles du pont PHP tournent sur PHP 8.3, 8.4 et 8.5.
 

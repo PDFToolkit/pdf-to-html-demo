@@ -531,7 +531,7 @@ export class PdfStructureView {
 export class StartupDiagnostic {
   constructor(code, stage, variant, capabilities) {
     this.schemaVersion = 1;
-    this.applicationVersion = '0.4.3';
+    this.applicationVersion = '0.4.4';
     this.code = ['engineError', 'runtime_download', 'runtime_integrity', 'runtime_initialization', 'library_initialization', 'runtime_unavailable', 'runtime_capability', 'wasm_unavailable', 'startup_timeout'].includes(code) ? code : 'engineError';
     this.stage = ['preparing-input', 'worker-loading', 'checking-runtime', 'loading-runtime', 'initializing-runtime', 'loading-library', 'initializing-library', 'inspecting', 'converting'].includes(stage) ? stage : 'worker-loading';
     this.runtimeVariant = ['jspi', 'asyncify'].includes(variant) ? variant : null;

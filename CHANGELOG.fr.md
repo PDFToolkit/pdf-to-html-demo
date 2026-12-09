@@ -4,6 +4,27 @@
 
 ## Non publié
 
+## 0.4.4 — 2026-12-09
+
+- Nommer la capacité du navigateur qui manque à la page quand un import ne peut
+  pas démarrer. Seule une page sans contexte sécurisé est invitée à utiliser
+  HTTPS ou localhost. Une page sans WebAssembly ou sans Workers est invitée à
+  vérifier les réglages du navigateur et les extensions qui les restreignent ;
+  l’absence de fonctions Web Crypto ou de `DecompressionStream` demande un
+  navigateur récent. Une restriction rencontrée seulement dans le Worker de
+  conversion conserve un message général, sans le conseil HTTPS. Le format du
+  rapport et la version de son schéma restent inchangés.
+- Ne plus annoncer une conversion en cours après un import refusé avant son
+  démarrage : fichier trop volumineux, fichier sans en-tête PDF ou capacité
+  indisponible.
+- Reproduire le rapport reçu de Firefox 157 avec NoScript, `runtime_capability`
+  à l’étape `preparing-input` avec `webAssembly` seul indisponible, dans de
+  vrais moteurs lancés avec WebAssembly désactivé (préférence Firefox
+  `javascript.options.wasm`, V8 de Chromium sans ses compilateurs JIT) et dans
+  des pages dont l’objet global est supprimé comme le fait la permission `wasm`
+  de NoScript. NoScript lui-même n’est pas exécuté ; la cause dans
+  l’environnement signalé reste à y confirmer.
+
 ## 0.4.3 — 2026-11-09
 
 - Reconstruire le runtime et la galerie avec HTML 0.8.4, core 0.12.4 et Codecs 0.1.1 publiés ; conserver Reader 0.8.1 et la provenance exacte des sources.

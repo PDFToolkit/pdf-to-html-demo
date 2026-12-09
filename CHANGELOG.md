@@ -4,6 +4,26 @@
 
 ## Unreleased
 
+## 0.4.4 — 2026-12-09
+
+- Name the browser capability the page lacks when an import cannot start. Only
+  a page without a secure context is asked to use HTTPS or localhost. A page
+  without WebAssembly or Workers is asked to check the browser settings and
+  extensions that restrict them; missing Web Crypto functions or
+  `DecompressionStream` call for a current browser. A restriction met only
+  inside the conversion Worker keeps a general message, without the HTTPS
+  advice. The report format and its schema version are unchanged.
+- Stop announcing a conversion in progress after an import is refused before it
+  starts: an oversize file, a file without a PDF header or an unavailable
+  capability.
+- Reproduce the report received from Firefox 157 with NoScript,
+  `runtime_capability` at `preparing-input` with `webAssembly` alone
+  unavailable, in real engines started with WebAssembly switched off (the
+  Firefox preference `javascript.options.wasm`, Chromium V8 without its JIT
+  compilers) and in pages whose global is deleted as NoScript's `wasm`
+  permission does. NoScript itself is not run; the cause in the reported
+  environment remains to be confirmed there.
+
 ## 0.4.3 — 2026-11-09
 
 - Rebuild the runtime and gallery with published HTML 0.8.4, core 0.12.4 and Codecs 0.1.1; retain Reader 0.8.1 and exact source provenance.

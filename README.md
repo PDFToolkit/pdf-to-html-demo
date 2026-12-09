@@ -6,7 +6,7 @@
 PDFs with their semantic HTML, interact with the results, and convert your own
 tagged PDF without sending it to a server.
 
-Version 0.4.3 uses Reader 0.8.1, HTML 0.8.4 and the canonical core
+Version 0.4.4 uses Reader 0.8.1, HTML 0.8.4 and the canonical core
 `pdftoolkit/pdf:0.12.4`. The runtime bundles their exact published revisions;
 PHP namespaces and conversion behavior are unchanged.
 
@@ -91,7 +91,14 @@ not identify which browser setting or extension caused a restriction.
 
 Startup messages distinguish missing capabilities, runtime downloads, integrity
 checks, initialization and a startup deadline from failures while converting a
-PDF. A startup failure offers a local report that you can select and copy into a
+PDF. When the page itself lacks a capability, the message names it. Only a page
+without a secure context is asked to use HTTPS or localhost. A page without
+WebAssembly or Workers is asked to check the browser settings and extensions
+that restrict them. Missing Web Crypto functions or `DecompressionStream` call
+for a current browser. A restriction met only inside the conversion Worker keeps
+a general message.
+
+A startup failure offers a local report that you can select and copy into a
 bug report. It contains only `schemaVersion`, `applicationVersion`, a stable
 error `code`, `stage`, `runtimeVariant` and boolean capability results
 (`secureContext`, `worker`, `webAssembly`, `crypto`, `decompressionStream`). It
@@ -99,11 +106,21 @@ contains no PDF name, hash or content, raw exception message or stack trace.
 Nothing is sent automatically; sharing the report is your choice. The report
 schema version is 1.
 
-These checks cover unsupported or restricted runtime configurations. The
-reported Firefox 157 environment on Arch Linux with NoScript has not been
-reproduced, so this release does not establish that its original failure is
-resolved. The local report helps distinguish that failure without requiring the
-PDF itself.
+WebAssembly can be absent from a page in a browser that supports it. Two causes
+are known. The Firefox preference `javascript.options.wasm` removes it when set
+to `false`. NoScript deletes the `WebAssembly` object from the pages and Workers
+of a site that has its `script` permission without its `wasm` permission. Both
+give the same report: `runtime_capability` at `preparing-input`, with
+`webAssembly` alone `false`. The application cannot tell them apart and does not
+work around either. Allow WebAssembly for the site, then reload the page.
+
+That is the report received from the Firefox 157 environment on Arch Linux with
+NoScript. The regression tests reproduce it in real engines started with
+WebAssembly switched off: Firefox through that preference, Chromium through V8
+without its JIT compilers. They also delete the global from a page and its
+Worker, as NoScript's published source does. They do not run NoScript itself, so
+the cause in the reported environment stays unconfirmed until its `wasm`
+permission is checked there.
 
 ## Inspect the PDF source
 
@@ -213,10 +230,11 @@ it into view before interacting with its content, then checks three distinct
 normal, hover and pressed appearances. The report retains viewport geometry and
 appearance hashes for both standalone and documentation hosting.
 Startup regressions cover working and unavailable JSPI, the Asyncify fallback,
-blocked WebAssembly, sanitized reports in both interface languages, cancellation
-and startup deadlines separately from conversion deadlines. The reports record
-the actual browser versions; they do not stand in for testing the reported
-Firefox 157 configuration.
+WebAssembly blocked in the Worker, each capability missing from the page in both
+interface languages, real engines started with WebAssembly switched off,
+sanitized reports, cancellation and startup deadlines separately from conversion
+deadlines. The reports record the actual browser versions; they do not run
+Firefox 157 or NoScript.
 CI builds from the exact candidate and retains the generated artifact and reports.
 Native bridge checks run on PHP 8.3, 8.4 and 8.5.
 
