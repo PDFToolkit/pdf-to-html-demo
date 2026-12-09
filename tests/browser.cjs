@@ -216,6 +216,12 @@ class BrowserChecks {
       check('The private filename is never included in a request', !requests.some(request => request.url.includes('private-name-never-sent') || request.body?.includes('private-name-never-sent')));
       await page.locator('input[type=file]').setInputFiles({name: 'too-large.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(8 * 1024 * 1024 + 1, 32)});
       check('Oversize input is refused before conversion', (await page.locator('.demo-status').textContent()).includes('8 MiB'));
+      const refusedWorkspaces = [await page.locator('.demo-workspace').textContent()];
+      await page.locator('input[type=file]').setInputFiles({name: 'private-notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('Plain text without a PDF header')});
+      await page.waitForFunction(() => document.querySelector('.demo-status')?.textContent.includes('does not appear to be a PDF'));
+      refusedWorkspaces.push(await page.locator('.demo-workspace').textContent());
+      check('An import refused before conversion does not keep announcing a conversion in progress',
+        refusedWorkspaces.every(text => text === 'Choose an example or a tagged PDF to begin.'));
       await page.route('**/assets/conversion-worker.js', async route => { await new Promise(resolve => setTimeout(resolve, 500)); await route.continue().catch(() => {}); });
       await page.locator('input[type=file]').setInputFiles({name: 'cancel.pdf', mimeType: 'application/pdf', buffer: pdf});
       await page.getByRole('button', {name: 'Cancel', exact: true}).click();

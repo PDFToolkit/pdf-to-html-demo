@@ -766,10 +766,11 @@ class DemoApplication {
     this.stop(); const generation = this.generation;
     this.releasePreview(); this.artifact = null;
     this.resultJump.disabled = true;
-    this.workspace.replaceChildren(this.element('p', 'demo-empty', this.t.converting));
+    const oversized = file.size > 8 * 1024 * 1024;
+    this.workspace.replaceChildren(this.element('p', 'demo-empty', oversized ? this.t.empty : this.t.converting));
     this.samples.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', 'false'));
     this.clearButton.hidden = false;
-    if (file.size > 8 * 1024 * 1024) { this.status(this.t.tooLarge, false, true); return; }
+    if (oversized) { this.status(this.t.tooLarge, false, true); return; }
     this.status(this.t['loading-runtime'], true);
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -809,7 +810,7 @@ class DemoApplication {
       if (this.artifact) {
         Object.assign(this.artifact, {conversionPending: false, inspectionPending: false, conversionError: reason});
         this.renderArtifact(); if (!this.tabSelectedByUser) this.showResult();
-      }
+      } else this.workspace.replaceChildren(this.element('p', 'demo-empty', this.t.empty));
       const diagnostic = error.diagnostic || (error.code === 'runtime_capability' ? new StartupDiagnostic(error.code, 'preparing-input', null, this.converter.environment.snapshot()) : null);
       this.status((this.artifact?.inspection ? this.t.partialComplete + ' ' : '') + reason, false, true, diagnostic);
     }
