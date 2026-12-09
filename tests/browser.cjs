@@ -233,9 +233,11 @@ class BrowserChecks {
       await this.inspectionLifecycleChecks(context, en, pdf, nativeInspection, expected, check, record);
       await this.startupVocabularyChecks(page, assetBase, check, record);
       await this.startupChecks(context, en, fr, pdf, check, record, name);
+      await this.capabilityChecks(context, en, fr, pdf, check, record);
       await this.runtimeFallbackChecks(context, en, pdf, expected, check, record);
       await this.startupTimeoutChecks(context, en, pdf, check, record);
       await this.welshBrowserCheck(browser, en, pdf, check, record, name);
+      await this.disabledWebAssemblyCheck(type, en, fr, pdf, check, record, name);
       const isolation = await page.evaluate(async moduleUrl => {
         const {PreviewDocument} = await import(moduleUrl);
         const urls = [];
@@ -629,7 +631,11 @@ class BrowserChecks {
       const missing = new BrowserConverter(new URL('./', moduleUrl), () => {}, () => { workerCreated = true; return worker; },
         () => 'missing-capability', new BrowserEnvironment({}));
       const unavailable = await missing.convert(hostile, new Uint8Array([1])).catch(error => error);
-      return {safe, workerReport: failure.diagnostic, unavailableReport: unavailable.diagnostic, workerCreated, terminated,
+      const available = {secureContext: true, worker: true, webAssembly: true, crypto: true, decompressionStream: true};
+      const explain = capabilities => new StartupDiagnostic('runtime_capability', 'preparing-input', null, capabilities).missingCapability();
+      const explanation = {each: Object.keys(available).map(name => explain({...available, [name]: false})),
+        insecure: explain({...available, secureContext: false, crypto: false}), workerOnly: explain(available), hostile: raw.missingCapability()};
+      return {safe, workerReport: failure.diagnostic, unavailableReport: unavailable.diagnostic, workerCreated, terminated, explanation,
         noPrivateValues: !JSON.stringify([safe, failure.diagnostic, unavailable.diagnostic]).includes('private-runtime-detail'),
         cleanup: converter.worker === null && converter.reject === null && converter.timer === null
           && missing.worker === null && missing.reject === null && missing.timer === null};
@@ -642,6 +648,9 @@ class BrowserChecks {
     check('Missing browser capabilities produce a bounded report before creating a Worker and release resources',
       evidence.unavailableReport.code === 'runtime_capability' && evidence.unavailableReport.stage === 'preparing-input'
       && !evidence.workerCreated && evidence.terminated === 1 && evidence.cleanup);
+    assert.deepEqual(evidence.explanation.each, ['secureContext', 'worker', 'webAssembly', 'crypto', 'decompressionStream']);
+    check('A report names its unavailable page capability from the closed list, an insecure context before the Web Crypto it disables, and none for a Worker-only restriction',
+      evidence.explanation.insecure === 'secureContext' && evidence.explanation.workerOnly === null && evidence.explanation.hostile === 'worker');
     record.startupVocabulary = evidence;
   }
   async startupReport(page, expectedCode, expectedStage, pdf) {
@@ -715,6 +724,114 @@ class BrowserChecks {
         } finally { await page.close(); }
       }
     }
+  }
+  async capabilityChecks(context, en, fr, pdf, check, record) {
+    // Each capability disappears the way a browser setting or an extension removes
+    // it: before application code runs and without throwing. Deleting WebAssembly
+    // from the page and its Workers is what a per-site WebAssembly permission does.
+    // The last scenario restricts the Worker only, which the page cannot observe.
+    const remove = name => "Reflect.deleteProperty(globalThis, '" + name + "');";
+    const scenarios = [
+      {id: 'secureContext', page: "Object.defineProperty(globalThis, 'isSecureContext', {value: false, configurable: true});"},
+      {id: 'worker', page: remove('Worker')},
+      {id: 'webAssembly', page: remove('WebAssembly'), worker: remove('WebAssembly')},
+      {id: 'crypto', page: "Object.defineProperty(Crypto.prototype, 'randomUUID', {value: undefined, configurable: true});"},
+      {id: 'decompressionStream', page: remove('DecompressionStream')},
+      {id: 'workerScope', worker: remove('DecompressionStream')},
+    ];
+    const copy = {
+      en: {empty: 'Choose an example or a tagged PDF to begin.',
+        secureContext: 'The local converter needs a secure context, which this page does not have. Open the demo over HTTPS or from localhost.',
+        worker: 'Web Workers are turned off or blocked for this page, so the local converter cannot run.',
+        webAssembly: 'WebAssembly is turned off or blocked for this page, so the local converter cannot run.',
+        crypto: 'This browser does not provide the Web Crypto functions the local converter uses to verify its files.',
+        decompressionStream: 'This browser does not provide DecompressionStream, which the local converter uses to unpack its engine.',
+        workerScope: 'A browser capability needed by the local converter is unavailable in the conversion Worker.'},
+      fr: {empty: 'Choisissez un exemple ou un PDF balisé pour commencer.',
+        secureContext: 'Le convertisseur local exige un contexte sécurisé, que cette page n’a pas. Ouvrez la démo en HTTPS ou depuis localhost.',
+        worker: 'Les Workers sont désactivés ou bloqués pour cette page : le convertisseur local ne peut pas s’exécuter.',
+        webAssembly: 'WebAssembly est désactivé ou bloqué pour cette page : le convertisseur local ne peut pas s’exécuter.',
+        crypto: 'Ce navigateur ne fournit pas les fonctions Web Crypto que le convertisseur local utilise pour vérifier ses fichiers.',
+        decompressionStream: 'Ce navigateur ne fournit pas DecompressionStream, que le convertisseur local utilise pour décompresser son moteur.',
+        workerScope: 'Une capacité du navigateur nécessaire au convertisseur local est indisponible dans le Worker de conversion.'},
+    };
+    record.capabilityFailures = [];
+    for (const [language, url] of [['en', en], ['fr', fr]]) {
+      for (const scenario of scenarios) {
+        const pageLevel = scenario.id !== 'workerScope';
+        const page = await context.newPage();
+        const requests = [];
+        page.on('request', request => requests.push({url: request.url(), method: request.method(), body: request.postData()}));
+        try {
+          if (scenario.page) await page.addInitScript(scenario.page);
+          if (scenario.worker) await this.interceptWorker(page, scenario.worker);
+          await page.goto(url.href);
+          await page.locator('.demo-sample').first().waitFor();
+          const requestStart = requests.length;
+          await page.locator('input[type=file]').setInputFiles({name: 'private-startup-test.pdf', mimeType: 'application/pdf', buffer: pdf});
+          await page.waitForFunction(() => document.querySelector('.demo-status')?.dataset.error === 'true');
+          const status = await page.locator('.demo-status').textContent();
+          const diagnostic = await this.startupReport(page, 'runtime_capability', pageLevel ? 'preparing-input' : 'checking-runtime', pdf);
+          check(language + ': ' + (pageLevel ? 'an unavailable ' + scenario.id + ' capability is explained by name' : 'a capability missing only in the Worker keeps the general explanation')
+            + ', and only an insecure context is told to use HTTPS',
+            status.startsWith(copy[language][scenario.id]) && /HTTPS/.test(status) === (scenario.id === 'secureContext')
+            && Object.entries(diagnostic.capabilities).every(([name, available]) => available === (name !== scenario.id))
+            && (pageLevel ? diagnostic.runtimeVariant === null : ['jspi', 'asyncify'].includes(diagnostic.runtimeVariant))
+            && await page.locator('[data-demo-root]').getAttribute('aria-busy') === 'false'
+            && await page.locator('.demo-workspace iframe').count() === 0
+            && (!pageLevel || await page.locator('.demo-workspace').textContent() === copy[language].empty));
+          check(language + ': ' + (pageLevel ? 'the missing ' + scenario.id + ' capability is detected before creating a Worker or' : 'the Worker-only restriction is detected before')
+            + ' fetching PHP and application bytes',
+            !requests.slice(requestStart).some(request => /runtime-manifest\.json|\.wasm(?:\.gz)?$|application\.zip|php_8_3\.js/.test(request.url)
+              || (pageLevel && request.url.includes('conversion-worker.js')))
+            && requests.every(request => request.method === 'GET' && !request.body && !request.url.includes('private-startup-test')));
+          record.capabilityFailures.push({language, scenario: scenario.id, status, diagnostic, controlledFailure: true, passed: true});
+        } finally { await page.close(); }
+      }
+    }
+  }
+  async disabledWebAssemblyCheck(type, en, fr, pdf, check, record, browserName) {
+    // A second engine instance with WebAssembly really switched off, not an injected
+    // script: the Firefox preference, or V8 without its JIT compilers in Chromium.
+    const setting = browserName === 'firefox' ? 'javascript.options.wasm=false' : '--js-flags=--jitless';
+    const browser = await type.launch({headless: true, ...(browserName === 'firefox'
+      ? {firefoxUserPrefs: {'javascript.options.wasm': false}} : {args: ['--js-flags=--jitless']})});
+    try {
+      const context = await browser.newContext({viewport: {width: 1440, height: 1100}});
+      record.disabledWebAssembly = {setting, version: browser.version(), cases: []};
+      for (const [language, url, message] of [
+        ['en', en, 'WebAssembly is turned off or blocked for this page, so the local converter cannot run.'],
+        ['fr', fr, 'WebAssembly est désactivé ou bloqué pour cette page : le convertisseur local ne peut pas s’exécuter.'],
+      ]) {
+        const page = await context.newPage();
+        const requests = [], errors = [];
+        page.on('request', request => requests.push({url: request.url(), method: request.method(), body: request.postData()}));
+        page.on('pageerror', error => errors.push(error.message));
+        try {
+          await page.goto(url.href);
+          await page.locator('.demo-sample').first().waitFor();
+          await page.waitForFunction(() => document.querySelector('[data-demo-root]')?.getAttribute('aria-busy') === 'false' && document.querySelector('.demo-result-frame'));
+          check(language + ': the gallery opens its first example in a real engine without WebAssembly (' + setting + ')',
+            await page.evaluate(() => typeof WebAssembly === 'undefined') && await page.locator('.demo-sample[aria-pressed=true]').count() === 1);
+          const requestStart = requests.length;
+          await page.locator('input[type=file]').setInputFiles({name: 'private-startup-test.pdf', mimeType: 'application/pdf', buffer: pdf});
+          await page.waitForFunction(() => document.querySelector('.demo-status')?.dataset.error === 'true');
+          const status = await page.locator('.demo-status').textContent();
+          const diagnostic = await this.startupReport(page, 'runtime_capability', 'preparing-input', pdf);
+          assert.deepEqual(diagnostic.capabilities, {secureContext: true, worker: true, webAssembly: false, crypto: true, decompressionStream: true});
+          check(language + ': that engine reproduces the reported diagnostic and is told about WebAssembly, not HTTPS',
+            status.startsWith(message) && !/HTTPS|localhost/.test(status) && diagnostic.runtimeVariant === null
+            && await page.locator('[data-demo-root]').getAttribute('aria-busy') === 'false'
+            && !requests.slice(requestStart).some(request => /conversion-worker\.js|runtime-manifest\.json|\.wasm(?:\.gz)?$|application\.zip|php_8_3\.js/.test(request.url))
+            && requests.every(request => request.method === 'GET' && !request.body && !request.url.includes('private-startup-test'))
+            && errors.length === 0);
+          const filename = browserName + '-startup-' + language + '-webassembly-disabled.png';
+          await page.screenshot({path: path.join(this.output, filename), fullPage: true});
+          record.screenshots.push(filename);
+          record.disabledWebAssembly.cases.push({language, status, diagnostic, realEngineSetting: true, passed: true});
+        } finally { await page.close(); }
+      }
+    } finally { await browser.close(); }
   }
   async runtimeFallbackChecks(context, url, pdf, nativeHtml, check, record) {
     const page = await context.newPage();

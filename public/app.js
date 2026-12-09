@@ -23,7 +23,12 @@ const COPY = {
     'initializing-runtime': 'Starting PHP in your browser…',
     'initializing-library': 'Starting the local converter…',
     wasm_unavailable: 'WebAssembly could not run in the conversion Worker. The examples remain available. The diagnostic below can help investigate your browser or site permissions.',
-    runtime_capability: 'A browser capability needed by the local converter is unavailable. Use HTTPS or localhost and consult the diagnostic below.',
+    runtime_capability: 'A browser capability needed by the local converter is unavailable in the conversion Worker. The examples remain available. The diagnostic below can help investigate your browser or site permissions.',
+    capability_secureContext: 'The local converter needs a secure context, which this page does not have. Open the demo over HTTPS or from localhost.',
+    capability_worker: 'Web Workers are turned off or blocked for this page, so the local converter cannot run. Check the browser settings and extensions that restrict Worker scripts, allow them for this site, then reload the page. The examples remain available.',
+    capability_webAssembly: 'WebAssembly is turned off or blocked for this page, so the local converter cannot run. Check the browser settings and extensions that restrict WebAssembly, allow it for this site, then reload the page. The examples remain available.',
+    capability_crypto: 'This browser does not provide the Web Crypto functions the local converter uses to verify its files. Use a current version of your browser.',
+    capability_decompressionStream: 'This browser does not provide DecompressionStream, which the local converter uses to unpack its engine. Use a current version of your browser. The examples remain available.',
     startup_timeout: 'The local converter did not finish starting within 30 seconds. This includes downloading and preparing the engine; your PDF has not reached conversion. Reload the page to try again.',
     startupDetails: 'Conversion engine diagnostic', startupHelp: 'You can share this report when asking for help. It contains only the application version, failure code, stage, engine variant and browser capability flags. No PDF data or filename is included. Nothing is sent automatically.',
     startupReport: 'Diagnostic report', copyReport: 'Copy diagnostic', selectReport: 'Select and copy the report below.',
@@ -87,7 +92,12 @@ const COPY = {
     'initializing-runtime': 'Démarrage de PHP dans le navigateur…',
     'initializing-library': 'Démarrage du convertisseur local…',
     wasm_unavailable: 'WebAssembly n’a pas pu s’exécuter dans le Worker de conversion. Les exemples restent disponibles. Le diagnostic ci-dessous peut aider à examiner le navigateur ou les autorisations du site.',
-    runtime_capability: 'Une capacité du navigateur nécessaire au convertisseur local est indisponible. Utilisez HTTPS ou localhost et consultez le diagnostic ci-dessous.',
+    runtime_capability: 'Une capacité du navigateur nécessaire au convertisseur local est indisponible dans le Worker de conversion. Les exemples restent disponibles. Le diagnostic ci-dessous peut aider à examiner le navigateur ou les autorisations du site.',
+    capability_secureContext: 'Le convertisseur local exige un contexte sécurisé, que cette page n’a pas. Ouvrez la démo en HTTPS ou depuis localhost.',
+    capability_worker: 'Les Workers sont désactivés ou bloqués pour cette page : le convertisseur local ne peut pas s’exécuter. Vérifiez les réglages du navigateur et les extensions qui restreignent les scripts Worker, autorisez-les pour ce site, puis rechargez la page. Les exemples restent disponibles.',
+    capability_webAssembly: 'WebAssembly est désactivé ou bloqué pour cette page : le convertisseur local ne peut pas s’exécuter. Vérifiez les réglages du navigateur et les extensions qui restreignent WebAssembly, autorisez-le pour ce site, puis rechargez la page. Les exemples restent disponibles.',
+    capability_crypto: 'Ce navigateur ne fournit pas les fonctions Web Crypto que le convertisseur local utilise pour vérifier ses fichiers. Utilisez une version récente de votre navigateur.',
+    capability_decompressionStream: 'Ce navigateur ne fournit pas DecompressionStream, que le convertisseur local utilise pour décompresser son moteur. Utilisez une version récente de votre navigateur. Les exemples restent disponibles.',
     startup_timeout: 'Le convertisseur local n’a pas terminé son démarrage en 30 secondes. Ce délai inclut le téléchargement et la préparation du moteur ; votre PDF n’a pas atteint la conversion. Rechargez la page pour réessayer.',
     startupDetails: 'Diagnostic du moteur de conversion', startupHelp: 'Vous pouvez partager ce rapport pour demander de l’aide. Il contient uniquement la version de l’application, le code d’erreur, l’étape, la variante du moteur et les indicateurs de capacités du navigateur. Il ne contient ni données ni nom du PDF. Rien n’est envoyé automatiquement.',
     startupReport: 'Rapport de diagnostic', copyReport: 'Copier le diagnostic', selectReport: 'Sélectionnez et copiez le rapport ci-dessous.',
@@ -528,6 +538,10 @@ export class StartupDiagnostic {
     this.capabilities = Object.freeze(Object.fromEntries(['secureContext', 'worker', 'webAssembly', 'crypto', 'decompressionStream'].map(name => [name, capabilities?.[name] === true])));
     Object.freeze(this);
   }
+  /** The first capability the page lacks, in report order: an insecure context precedes the Web Crypto it disables. */
+  missingCapability() {
+    return Object.keys(this.capabilities).find(name => !this.capabilities[name]) ?? null;
+  }
 }
 
 export class BrowserEnvironment {
@@ -806,12 +820,14 @@ class DemoApplication {
     } catch (error) {
       if (generation !== this.generation || error.code === 'cancelled') return;
       const code = ({untagged_pdf: 'untagged', encrypted_pdf: 'encrypted', resource_limit: 'unavailable', unsupported_pdf: 'unavailable', runtime_unavailable: 'engineError', file_size: 'tooLarge', invalid_pdf: 'notPdf'})[error.code] || error.code;
-      const reason = this.t[code] || this.t.conversionError;
+      const diagnostic = error.diagnostic || (error.code === 'runtime_capability' ? new StartupDiagnostic(error.code, 'preparing-input', null, this.converter.environment.snapshot()) : null);
+      // Name the capability the page itself lacks; a restriction met only in the Worker keeps the general message.
+      const capability = error.code === 'runtime_capability' ? diagnostic.missingCapability() : null;
+      const reason = this.t[capability ? 'capability_' + capability : code] || this.t.conversionError;
       if (this.artifact) {
         Object.assign(this.artifact, {conversionPending: false, inspectionPending: false, conversionError: reason});
         this.renderArtifact(); if (!this.tabSelectedByUser) this.showResult();
       } else this.workspace.replaceChildren(this.element('p', 'demo-empty', this.t.empty));
-      const diagnostic = error.diagnostic || (error.code === 'runtime_capability' ? new StartupDiagnostic(error.code, 'preparing-input', null, this.converter.environment.snapshot()) : null);
       this.status((this.artifact?.inspection ? this.t.partialComplete + ' ' : '') + reason, false, true, diagnostic);
     }
   }
