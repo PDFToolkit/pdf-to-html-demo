@@ -214,6 +214,9 @@ class BrowserChecks {
       await page.locator('input[type=file]').setInputFiles({name: 'private-name-never-sent.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7\ninvalid')});
       await page.waitForFunction(() => document.querySelector('.demo-status')?.dataset.error === 'true', null, {timeout: 45000});
       check('Malformed input produces an explicit error, with no stale success preview', await page.locator('.demo-workspace iframe').count() === 0);
+      const malformedStatus = await page.locator('.demo-status').textContent();
+      check('A malformed PDF is described as damaged, not as a file that is not a PDF',
+        malformedStatus.includes('This PDF is damaged') && !malformedStatus.includes('does not appear to be a PDF'));
       check('The private filename is never included in a request', !requests.some(request => request.url.includes('private-name-never-sent') || request.body?.includes('private-name-never-sent')));
       await page.locator('input[type=file]').setInputFiles({name: 'too-large.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(8 * 1024 * 1024 + 1, 32)});
       check('Oversize input is refused before conversion', (await page.locator('.demo-status').textContent()).includes('8 MiB'));

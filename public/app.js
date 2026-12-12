@@ -13,6 +13,7 @@ const COPY = {
     'loading-library': 'Preparing the converter…', converting: 'Converting your PDF locally…',
     complete: 'Conversion complete. Your file has not left this browser.', cancelled: 'Conversion cancelled.',
     tooLarge: 'Choose a PDF smaller than 8 MiB.', notPdf: 'This file does not appear to be a PDF.',
+    invalidPdf: 'This PDF is damaged, or its structure cannot be read safely: it cannot be converted.',
     timeout: 'This document exceeded the 30-second limit. Try a smaller or simpler tagged PDF.',
     loadError: 'The example could not be loaded. Reload the page to try again.',
     engineError: 'The local conversion engine could not load or run. Reload the page and check whether your browser blocks WebAssembly or Worker scripts.',
@@ -82,6 +83,7 @@ const COPY = {
     'loading-library': 'Préparation du convertisseur…', converting: 'Conversion locale de votre PDF…',
     complete: 'Conversion terminée. Votre fichier n’a pas quitté ce navigateur.', cancelled: 'Conversion annulée.',
     tooLarge: 'Choisissez un PDF de moins de 8 Mio.', notPdf: 'Ce fichier ne semble pas être un PDF.',
+    invalidPdf: 'Ce PDF est endommagé, ou sa structure ne peut pas être lue de façon sûre : il ne peut pas être converti.',
     timeout: 'Ce document a dépassé la limite de 30 secondes. Essayez un PDF balisé plus petit ou plus simple.',
     loadError: 'Impossible de charger cet exemple. Rechargez la page pour réessayer.',
     engineError: 'Le moteur de conversion local n’a pas pu se charger ou s’exécuter. Rechargez la page et vérifiez si le navigateur bloque WebAssembly ou les scripts Worker.',
@@ -819,7 +821,7 @@ class DemoApplication {
       this.renderArtifact(); this.status(this.t.complete); if (!this.tabSelectedByUser) this.showResult();
     } catch (error) {
       if (generation !== this.generation || error.code === 'cancelled') return;
-      const code = ({untagged_pdf: 'untagged', encrypted_pdf: 'encrypted', resource_limit: 'unavailable', unsupported_pdf: 'unavailable', runtime_unavailable: 'engineError', file_size: 'tooLarge', invalid_pdf: 'notPdf'})[error.code] || error.code;
+      const code = ({untagged_pdf: 'untagged', encrypted_pdf: 'encrypted', resource_limit: 'unavailable', unsupported_pdf: 'unavailable', runtime_unavailable: 'engineError', file_size: 'tooLarge', invalid_pdf: 'invalidPdf'})[error.code] || error.code;
       const diagnostic = error.diagnostic || (error.code === 'runtime_capability' ? new StartupDiagnostic(error.code, 'preparing-input', null, this.converter.environment.snapshot()) : null);
       // Name the capability the page itself lacks; a restriction met only in the Worker keeps the general message.
       const capability = error.code === 'runtime_capability' ? diagnostic.missingCapability() : null;
