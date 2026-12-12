@@ -6,9 +6,10 @@
 de vrais PDF avec leur HTML sémantique, interagir avec les résultats et convertir
 votre propre PDF balisé sans l’envoyer à un serveur.
 
-La version 0.4.4 utilise Reader 0.8.1, HTML 0.8.4 et le core canonique
-`pdftoolkit/pdf:0.12.4`. Le runtime embarque leurs révisions publiées exactes ;
-les namespaces PHP et les conversions restent inchangés.
+La version 0.4.5 utilise Reader 0.8.2, HTML 0.10.0, Codecs 0.1.2 et le core
+canonique `pdftoolkit/pdf:0.12.4`. Le runtime embarque leurs révisions publiées
+exactes ; les namespaces PHP restent inchangés. Depuis cette version, une image
+illisible garde un substitut au lieu d’arrêter la conversion de son document.
 
 ## Essayer
 
@@ -60,6 +61,21 @@ unités de travail et 64 Mio de mémoire comptabilisée pour les codecs, dans le
 limites globales du Worker. Le consommateur HTML exige toujours un espace
 colorimétrique, une profondeur et une grille représentables ; les sémantiques
 image non prises en charge restent signalées. Cela n’ajoute pas de rendu de page.
+
+Un JPEG que les navigateurs affichent comme le PDF le définit n’est pas décodé :
+ses octets sont conservés, quelles que soient ses dimensions, et une altération
+de ses données compressées n’est pas détectée. Depuis HTML 0.10.0, c’est aussi
+le cas d’un JPEG que seul un profil ICC embarqué ou un bloc Exif distinguait ;
+il est recopié sans eux. Une image qui doit être décodée est en outre imputée au
+budget cumulatif de 300 000 instructions de source, une par échantillon : au
+plus environ 100 000 pixels RGB pour tout un document. Une image au-delà de ce
+budget, ou dont les données sont endommagées, garde un substitut de mêmes
+dimensions et est nommée dans **Diagnostics** ; le reste du document est
+converti. Le décodage s’exécute en PHP compilé en WebAssembly, plus lentement
+dans Firefox que dans Chromium, et une image est aussi décodée avant que le
+convertisseur signale qu’il ne peut pas la représenter, en CMYK par exemple. Le
+délai de 30 secondes peut donc être atteint avant, et il arrête toujours toute
+la conversion.
 
 L’application active explicitement les CSS locales filtrées et le profil
 LaTeX documenté de fusion des Supplements du catalogue dans HTML 0.10.0. Ces

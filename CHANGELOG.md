@@ -4,6 +4,33 @@
 
 ## Unreleased
 
+## 0.4.5 — 2026-12-12
+
+- Rebuild the runtime and gallery with published HTML 0.10.0, Reader 0.8.2 and
+  Codecs 0.1.2; retain core 0.12.4 and exact source provenance. An image that
+  cannot be read no longer stops the import of its document: it keeps a
+  placeholder of its size and is named under **Diagnostics**, while the rest
+  is converted. JPEG files as image editors and image libraries write them are
+  reused instead of being decoded: progressive files whose Adobe segment
+  carries application bytes, and files that only an embedded ICC profile or an
+  Exif block set apart, which are copied without them. The limits of the
+  browser profile are unchanged.
+- Describe a PDF whose structure cannot be read as damaged. Through 0.4.4 the
+  message said that the file did not appear to be a PDF.
+- Add a hand-written tagged PDF of four original JPEG images, one for each
+  outcome of an imported image: reused as it is, reused without its colour
+  profile, decoded, and replaced because its samples exceed the instruction
+  budget. An independent oracle checks it with qpdf, pypdf, Pillow and
+  html5lib; the same PDF with one damaged image is its negative control.
+  Chromium and Firefox import both files and return the exact native HTML.
+- State the limits of imported images: a reused JPEG is not decoded, so damage
+  inside its compressed data is not detected. An image that must be decoded is
+  charged to the budget of 300,000 source instructions, at most about 100,000
+  RGB pixels in a whole document. Decoding runs in PHP compiled to WebAssembly,
+  more slowly in Firefox than in Chromium, and an image is also decoded before
+  the converter reports that it cannot represent it, CMYK for example: the
+  30-second deadline can be reached first and still stops the whole conversion.
+
 ## 0.4.4 — 2026-12-09
 
 - Name the browser capability the page lacks when an import cannot start. Only

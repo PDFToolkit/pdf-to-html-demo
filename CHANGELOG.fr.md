@@ -4,6 +4,37 @@
 
 ## Non publié
 
+## 0.4.5 — 2026-12-12
+
+- Reconstruire le runtime et la galerie avec les versions publiées HTML 0.10.0,
+  Reader 0.8.2 et Codecs 0.1.2 ; conserver le core 0.12.4 et la provenance
+  exacte des sources. Une image illisible n’arrête plus l’import de son
+  document : elle garde un substitut de mêmes dimensions et est nommée dans
+  **Diagnostics**, et le reste est converti. Les fichiers JPEG tels que les
+  éditeurs et les bibliothèques d’images les écrivent sont conservés au lieu
+  d’être décodés : les fichiers progressifs dont le segment Adobe porte des
+  octets d’application, et ceux que seul un profil ICC embarqué ou un bloc Exif
+  distinguait, recopiés sans eux. Les limites du profil navigateur restent
+  inchangées.
+- Décrire comme endommagé un PDF dont la structure ne peut pas être lue.
+  Jusqu’à la version 0.4.4, le message disait que le fichier ne semblait pas
+  être un PDF.
+- Ajouter un PDF balisé écrit à la main, avec quatre images JPEG originales,
+  une pour chaque issue d’une image importée : conservée telle quelle,
+  conservée sans son profil de couleur, décodée, et remplacée parce que ses
+  échantillons dépassent le budget d’instructions. Un oracle indépendant le
+  contrôle avec qpdf, pypdf, Pillow et html5lib ; le même PDF avec une image
+  endommagée est son témoin négatif. Chromium et Firefox importent les deux
+  fichiers et retournent le HTML natif exact.
+- Énoncer les limites des images importées : un JPEG conservé n’est pas décodé,
+  une altération de ses données compressées n’est donc pas détectée. Une image
+  qui doit être décodée est imputée au budget de 300 000 instructions de
+  source, au plus environ 100 000 pixels RGB pour tout un document. Le décodage s’exécute en PHP
+  compilé en WebAssembly, plus lentement dans Firefox que dans Chromium, et une
+  image est aussi décodée avant que le convertisseur signale qu’il ne peut pas
+  la représenter, en CMYK par exemple : le délai de 30 secondes peut être
+  atteint avant, et il arrête toujours toute la conversion.
+
 ## 0.4.4 — 2026-12-09
 
 - Nommer la capacité du navigateur qui manque à la page quand un import ne peut

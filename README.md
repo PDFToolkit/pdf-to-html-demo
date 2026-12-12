@@ -6,9 +6,11 @@
 PDFs with their semantic HTML, interact with the results, and convert your own
 tagged PDF without sending it to a server.
 
-Version 0.4.4 uses Reader 0.8.1, HTML 0.8.4 and the canonical core
-`pdftoolkit/pdf:0.12.4`. The runtime bundles their exact published revisions;
-PHP namespaces and conversion behavior are unchanged.
+Version 0.4.5 uses Reader 0.8.2, HTML 0.10.0, Codecs 0.1.2 and the canonical
+core `pdftoolkit/pdf:0.12.4`. The runtime bundles their exact published
+revisions; PHP namespaces are unchanged. Since this version, an image that
+cannot be read keeps a placeholder instead of stopping the conversion of its
+document.
 
 ## Try it
 
@@ -54,6 +56,19 @@ per dimension, four components, 20 million work units and a 64 MiB accounted
 codec memory budget, within the Worker's overall limits. The HTML consumer still
 requires a representable colour space, depth and sampling grid; unsupported
 image semantics remain explicit diagnostics. This does not add page rendering.
+
+A JPEG that browsers display as the PDF defines it is not decoded: its bytes are
+reused, whatever its dimensions, and damage inside its compressed data is not
+detected. Since HTML 0.10.0 this includes a JPEG that only an embedded ICC
+profile or an Exif block set apart, which is copied without them. An image that
+must be decoded is also charged to the cumulative budget of 300,000 source
+instructions, one per sample: at most about 100,000 RGB pixels in a whole
+document. An image beyond that budget, or one whose data is damaged, keeps a
+placeholder of its size and is named under **Diagnostics**; the rest of the
+document is converted. Decoding runs in PHP compiled to WebAssembly, more slowly
+in Firefox than in Chromium, and an image is also decoded before the converter
+reports that it cannot represent it, CMYK for example. The 30-second deadline
+can therefore be reached first, and it still stops the whole conversion.
 
 The application explicitly enables filtered local CSS and the documented LaTeX
 catalogue Supplement merging profile from HTML 0.10.0. These options preserve
