@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "048eca6eefd47cd474ef9f74ac0ae230",
+    "content-hash": "463f26ef0391ec647d4d3b3c26da91ee",
     "packages": [
         {
             "name": "pdftoolkit/pdf",
@@ -88,16 +88,16 @@
         },
         {
             "name": "pdftoolkit/pdf-codecs",
-            "version": "v0.1.1",
+            "version": "v0.1.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PDFToolkit/pdf-codecs.git",
-                "reference": "cec87784274c69031edf52d535f08656bcc40ce9"
+                "reference": "d2b504707310469ea5f645543b7f74f2490e3bb3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PDFToolkit/pdf-codecs/zipball/cec87784274c69031edf52d535f08656bcc40ce9",
-                "reference": "cec87784274c69031edf52d535f08656bcc40ce9",
+                "url": "https://api.github.com/repos/PDFToolkit/pdf-codecs/zipball/d2b504707310469ea5f645543b7f74f2490e3bb3",
+                "reference": "d2b504707310469ea5f645543b7f74f2490e3bb3",
                 "shasum": ""
             },
             "require": {
@@ -137,20 +137,20 @@
                 "issues": "https://github.com/PDFToolkit/pdf-codecs/issues",
                 "source": "https://github.com/PDFToolkit/pdf-codecs"
             },
-            "time": "2026-11-09T06:59:37+00:00"
+            "time": "2026-12-12T00:22:03+00:00"
         },
         {
             "name": "pdftoolkit/pdf-reader",
-            "version": "v0.8.1",
+            "version": "v0.8.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PDFToolkit/pdf-reader.git",
-                "reference": "41bfcae6bc4bea76fe6a94486a0bb59c82d61e79"
+                "reference": "b912f6c0f2ac96b7f78ef16608f1c108571d0889"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PDFToolkit/pdf-reader/zipball/41bfcae6bc4bea76fe6a94486a0bb59c82d61e79",
-                "reference": "41bfcae6bc4bea76fe6a94486a0bb59c82d61e79",
+                "url": "https://api.github.com/repos/PDFToolkit/pdf-reader/zipball/b912f6c0f2ac96b7f78ef16608f1c108571d0889",
+                "reference": "b912f6c0f2ac96b7f78ef16608f1c108571d0889",
                 "shasum": ""
             },
             "require": {
@@ -161,7 +161,7 @@
             },
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "^3.0",
-                "pdftoolkit/pdf-codecs": "^0.1",
+                "pdftoolkit/pdf-codecs": "^0.1.2",
                 "phpstan/phpstan": "^2.1",
                 "phpunit/phpunit": "^12.0"
             },
@@ -206,33 +206,33 @@
                 "issues": "https://github.com/PDFToolkit/pdf-reader/issues",
                 "source": "https://github.com/PDFToolkit/pdf-reader"
             },
-            "time": "2026-11-02T20:16:22+00:00"
+            "time": "2026-12-12T00:45:02+00:00"
         },
         {
             "name": "pdftoolkit/pdf-to-html",
-            "version": "v0.8.4",
+            "version": "v0.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/PDFToolkit/pdf-to-html.git",
-                "reference": "f6c662140b0ff2abd98fe048d832cbc10fcd2c1b"
+                "reference": "96cf123447d313de257dc7dae02d3ae00e181025"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PDFToolkit/pdf-to-html/zipball/f6c662140b0ff2abd98fe048d832cbc10fcd2c1b",
-                "reference": "f6c662140b0ff2abd98fe048d832cbc10fcd2c1b",
+                "url": "https://api.github.com/repos/PDFToolkit/pdf-to-html/zipball/96cf123447d313de257dc7dae02d3ae00e181025",
+                "reference": "96cf123447d313de257dc7dae02d3ae00e181025",
                 "shasum": ""
             },
             "require": {
                 "ext-dom": "*",
                 "ext-mbstring": "*",
                 "pdftoolkit/pdf": "^0.12.2",
-                "pdftoolkit/pdf-reader": "^0.8.1",
+                "pdftoolkit/pdf-reader": "^0.8.2",
                 "php": "^8.3",
                 "php-64bit": "*"
             },
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "^3.0",
-                "pdftoolkit/pdf-codecs": "^0.1",
+                "pdftoolkit/pdf-codecs": "^0.1.2",
                 "phpstan/phpstan": "^2.1",
                 "phpunit/phpunit": "^12.0"
             },
@@ -242,7 +242,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "0.8.x-dev"
+                    "dev-main": "0.10.x-dev"
                 }
             },
             "autoload": {
@@ -275,7 +275,7 @@
                 "issues": "https://github.com/PDFToolkit/pdf-to-html/issues",
                 "source": "https://github.com/PDFToolkit/pdf-to-html"
             },
-            "time": "2026-11-09T06:59:38+00:00"
+            "time": "2026-12-12T08:36:57+00:00"
         }
     ],
     "packages-dev": [],

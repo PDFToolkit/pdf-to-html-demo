@@ -3,8 +3,8 @@
 [English](examples.md) · [Français](examples.fr.md)
 
 La galerie part de véritables octets PDF et les convertit avec la version publiée
-**0.8.4** de `pdftoolkit/pdf-to-html`, révision
-`f6c662140b0ff2abd98fe048d832cbc10fcd2c1b`. Son HTML est la sortie exacte du
+**0.10.0** de `pdftoolkit/pdf-to-html`, révision
+`96cf123447d313de257dc7dae02d3ae00e181025`. Son HTML est la sortie exacte du
 convertisseur. L’application ne fabrique pas du HTML pour simuler une conversion.
 
 `src/Gallery/CaseFactory.php` crée six PDF avec des objets explicites du core :
@@ -217,7 +217,7 @@ bilingues, son `profile`, ses `capabilities`, sa provenance, ses caractéristiqu
 Chaque fichier comporte `path`, `bytes`, `sha256` et `mediaType`. Le tableau racine
 `assets` inventorie tous les fichiers livrés sauf le manifeste lui-même, y
 compris le code auxiliaire. `source.kind` vaut `generated` (commit de cette démo)
-ou `published-fixture` (chemin exact du cas HTML 0.8.4). Ce builder ne produit aucun
+ou `published-fixture` (chemin exact du cas HTML 0.10.0). Ce builder ne produit aucun
 document `.html` directement navigable. L’application vérifie et isole les
 aperçus séparément ; un nom de fichier ou une empreinte ne constitue pas à lui
 seul une autorisation d’exécuter un script.

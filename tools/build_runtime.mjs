@@ -14,9 +14,9 @@ const assets = path.join(output, 'assets');
 await fs.mkdir(assets, { recursive: true });
 const lock = JSON.parse(await fs.readFile(path.join(root, 'composer.lock'), 'utf8'));
 const expectedReferences = {
-    'pdftoolkit/pdf-codecs': 'cec87784274c69031edf52d535f08656bcc40ce9',
-    'pdftoolkit/pdf-to-html': 'f6c662140b0ff2abd98fe048d832cbc10fcd2c1b',
-    'pdftoolkit/pdf-reader': '41bfcae6bc4bea76fe6a94486a0bb59c82d61e79',
+    'pdftoolkit/pdf-codecs': 'd2b504707310469ea5f645543b7f74f2490e3bb3',
+    'pdftoolkit/pdf-to-html': '96cf123447d313de257dc7dae02d3ae00e181025',
+    'pdftoolkit/pdf-reader': 'b912f6c0f2ac96b7f78ef16608f1c108571d0889',
     'pdftoolkit/pdf': 'e98bc2368701569c21c0eb665fae2a4d62655620',
 };
 const installed = JSON.parse(await fs.readFile(path.join(root, 'vendor/composer/installed.json'), 'utf8'));
