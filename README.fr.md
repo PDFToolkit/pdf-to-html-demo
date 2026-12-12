@@ -199,6 +199,8 @@ php tests/inspection.php
 python3 -m venv _build/validation-venv
 _build/validation-venv/bin/python -m pip install --require-hashes -r tools/validation-requirements.txt
 _build/validation-venv/bin/python tools/validate_demo.py dist --report _build/validation.json
+_build/validation-venv/bin/python tools/build_import_fixture.py --check
+_build/validation-venv/bin/python tools/validate_import_fixture.py --report _build/import-fixture.json
 node tests/browser.cjs --base-url http://localhost:8080/ --output _build/browser
 ```
 
@@ -210,6 +212,20 @@ les correspondances tableau/MathML/formulaire/signature, toutes les empreintes
 et les aperçus PDF et HTML. Il ne déduit ni conversion universelle, ni identité
 des pixels entre polices système, ni certification d’accessibilité, ni confiance
 du certificat.
+
+`tests/Fixtures/import-images.pdf` est un PDF balisé écrit à la main, avec
+quatre images JPEG originales, une pour chaque issue d’une image importée :
+conservée telle quelle, conservée sans son profil de couleur, décodée, et
+remplacée parce que ses échantillons dépassent le budget d’instructions.
+`tools/build_import_fixture.py --check` le reconstruit octet pour octet.
+`tools/validate_import_fixture.py` le lit avec qpdf, pypdf et Pillow, le
+convertit par le pont natif et compare le résultat à son propre parcours des
+marqueurs et au décodage de Pillow. Le même PDF avec une image endommagée est
+son témoin négatif : qpdf et Pillow doivent refuser cette image, et la
+conversion doit conserver le document. Les contrôles navigateur importent les
+deux fichiers et attendent de WebAssembly le HTML natif exact. Un refus avant
+décodage et un refus après décodage donnent ici le même résultat ; les tests du
+convertisseur les distinguent.
 
 Les contrôles navigateur exécutent le véritable moteur WebAssembly, comparent ses
 octets à la conversion native, vérifient galerie, formulaires, MathML et signatures,

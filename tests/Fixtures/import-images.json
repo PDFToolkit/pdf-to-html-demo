@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "license": "MIT",
+  "artwork": "Original PDFToolkit geometric illustrations; no third-party image or document.",
+  "generator": "tools/build_import_fixture.py",
+  "tools": {
+    "Pillow": "13.0.0",
+    "libjpeg": "6.2",
+    "littlecms2": "2.19"
+  },
+  "pdf": {
+    "path": "import-images.pdf",
+    "title": "Four photographic images in one tagged PDF",
+    "followingText": "This paragraph follows every image and stays text.",
+    "bytes": 69235,
+    "sha256": "6e6e20e9fb1454cc246adee9abfbe9acdd3214c2663f796d988031bbca045894"
+  },
+  "instructionBudget": 300000,
+  "images": [
+    {
+      "id": "progressive-adobe-extended",
+      "object": 18,
+      "width": 320,
+      "height": 200,
+      "adobeSegmentBytes": 36,
+      "outcome": "reused",
+      "expectedMediaType": "image/jpeg",
+      "expectedAsset": {
+        "bytes": 14167,
+        "sha256": "07fa4ce997c57eeadc4137aa6d5532041cd200d94a5bb93046cf7eead04da94d"
+      },
+      "bytes": 14167,
+      "sha256": "07fa4ce997c57eeadc4137aa6d5532041cd200d94a5bb93046cf7eead04da94d"
+    },
+    {
+      "id": "baseline-icc",
+      "object": 19,
+      "width": 480,
+      "height": 320,
+      "profileBytes": 588,
+      "outcome": "reused-without-profile",
+      "expectedMediaType": "image/jpeg",
+      "expectedAsset": {
+        "bytes": 30823,
+        "sha256": "437f9337a309c26818efaceb71736232b71b6f75bb4f46ddf866b214971e1afd"
+      },
+      "bytes": 31429,
+      "sha256": "54f7fa2c1bbf609d9aea7e6593536bd6c6295a66318a8c78fb0f6b3331412eb5"
+    },
+    {
+      "id": "reversed-colours",
+      "object": 20,
+      "width": 120,
+      "height": 80,
+      "pdfDecode": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "outcome": "decoded",
+      "expectedMediaType": "image/png",
+      "maximumPixelError": 3,
+      "bytes": 5852,
+      "sha256": "95912e1aed6790bf022fce655d3aaa02cd2ffe1d3f004c51d88521c9cbd02568"
+    },
+    {
+      "id": "beyond-the-budget",
+      "object": 21,
+      "width": 400,
+      "height": 300,
+      "pdfDecode": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "samples": 360000,
+      "outcome": "placeholder",
+      "expectedMediaType": "image/gif",
+      "bytes": 13237,
+      "sha256": "92877ee6255aec6e6db541e5572c41050e9f7b8b0b9c2bd5a62351f77b5ce786"
+    }
+  ],
+  "damage": {
+    "image": "reversed-colours",
+    "offset": 49338,
+    "value": 255,
+    "meaning": "The count of one-bit codes of the first Huffman table; every marker boundary stays valid."
+  }
+}

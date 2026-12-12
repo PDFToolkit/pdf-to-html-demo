@@ -165,6 +165,7 @@ class BrowserChecks {
       check('The LaTeX PDF with MathML structure converts in WebAssembly to the exact native HTML');
       await screenshot('wasm-mathml-se');
       await this.imageImports(page, context, manifest, galleryBase, requests, check, screenshot, record);
+      await this.photographImports(page, requests, check, screenshot, record);
       const untagged = this.untaggedPdf();
       await page.locator('input[type=file]').setInputFiles({name: 'readable-untagged.pdf', mimeType: 'application/pdf', buffer: untagged});
       await page.waitForFunction(() => document.querySelector('.demo-status')?.dataset.error === 'true', null, {timeout: 45000});
@@ -609,6 +610,87 @@ class BrowserChecks {
       await screenshot('wasm-' + id);
       Object.assign(conversion, {nativeHtmlSha256: crypto.createHash('sha256').update(html).digest('hex'), assets: hashes, passed: true});
     }
+  }
+  async photographImports(page, requests, check, screenshot, record) {
+    // Native references, checked by tests/image-conversion.php for the same filenames.
+    const expected = {html: 'c7670823f3dd039d8890abd19d379ae59741568e676f4a4752002fe2bcf05fff', damaged: 'e55471601dba4dcda92c041a642c7be979107bedfe795740ef9cf6484936e13b'};
+    const unreadable = 'An image could not be read and is replaced by a placeholder: ';
+    const beyondBudget = unreadable + 'Decoded image samples exceed the cumulative source instructions budget.';
+    const fixture = path.resolve(__dirname, 'Fixtures/import-images.pdf');
+    const inventory = JSON.parse(await fs.readFile(path.resolve(__dirname, 'Fixtures/import-images.json'), 'utf8'));
+    const pdf = await fs.readFile(fixture);
+    assert.equal(crypto.createHash('sha256').update(pdf).digest('hex'), inventory.pdf.sha256);
+    const [progressive, profiled, decoded, beyond] = inventory.images;
+    const damaged = Buffer.from(pdf);
+    damaged[inventory.damage.offset] = inventory.damage.value;
+    record.photographs = [];
+    const convert = async (name, bytes) => {
+      const conversion = {name, startedAt: new Date().toISOString(), passed: false};
+      record.photographs.push(conversion);
+      const requestStart = requests.length, started = performance.now();
+      await page.locator('input[type=file]').setInputFiles({name, mimeType: 'application/pdf', buffer: bytes});
+      try {
+        await page.waitForFunction(() => {
+          const status = document.querySelector('.demo-status');
+          return status?.dataset.error === 'true' || status?.textContent.includes('Conversion complete');
+        }, null, {timeout: 45000});
+      } finally {
+        conversion.elapsedMs = Math.round(performance.now() - started);
+        conversion.status = await page.locator('.demo-status').textContent();
+        conversion.error = await page.locator('.demo-status').getAttribute('data-error') === 'true';
+      }
+      assert.ok(!conversion.error && conversion.status.includes('Conversion complete'), name + ': conversion must finish within the 30-second Worker budget: ' + conversion.status);
+      await page.getByRole('tab', {name: 'HTML code', exact: true}).click();
+      conversion.htmlSha256 = crypto.createHash('sha256').update(await page.locator('.demo-code').textContent()).digest('hex');
+      await page.getByRole('tab', {name: /^Diagnostics \(\d+\)$/}).click();
+      conversion.diagnostics = await page.locator('.demo-diagnostics li').evaluateAll(items => items.map(item => [item.querySelector('code').textContent, item.querySelector('p').textContent]));
+      await page.getByRole('tab', {name: 'HTML result', exact: true}).click();
+      const iframe = page.locator('iframe[title="Derived HTML"]');
+      await iframe.scrollIntoViewIfNeeded();
+      conversion.images = await page.frameLocator('iframe[title="Derived HTML"]').locator('img').evaluateAll(images => Promise.all(images.map(async image => {
+        await image.decode();
+        return {type: image.src.slice(5, image.src.indexOf(';')), naturalWidth: image.naturalWidth, naturalHeight: image.naturalHeight, width: image.getAttribute('width'), height: image.getAttribute('height')};
+      })));
+      conversion.followingText = await page.frameLocator('iframe[title="Derived HTML"]').locator('p').last().textContent();
+      check(name + ': no source bytes or filenames leave the page', requests.slice(requestStart).every(request => request.method === 'GET' && !request.body && new URL(request.url).origin === this.base.origin && !request.url.includes(name)));
+      return conversion;
+    };
+
+    const complete = await convert('import-images.pdf', pdf);
+    assert.equal(complete.htmlSha256, expected.html);
+    check('Photographic JPEG images: WebAssembly returns the exact native HTML');
+    assert.deepEqual(complete.images.map(image => image.type), inventory.images.map(image => image.expectedMediaType));
+    assert.deepEqual(complete.images.slice(0, 3).map(image => [image.naturalWidth, image.naturalHeight]), [progressive, profiled, decoded].map(image => [image.width, image.height]));
+    check('A progressive JPEG with application bytes after its Adobe transform is reused and displayed by the browser');
+    check('A JPEG with a colour profile is reused without that profile and displayed by the browser');
+    check('A JPEG whose colours the PDF reverses is decoded into a PNG of the same dimensions');
+    check('An image whose samples exceed the instruction budget keeps a placeholder with its display size',
+      beyond.samples > inventory.instructionBudget && Number(complete.images[3].width) > 1 && Number(complete.images[3].height) > 1);
+    const reported = conversion => conversion.diagnostics.filter(([code, message]) => code === 'source-interpretation' && message.startsWith(unreadable)).map(([, message]) => message);
+    const placeholders = conversion => conversion.diagnostics.filter(([code]) => code === 'image-placeholder').length;
+    assert.deepEqual(reported(complete), [beyondBudget]);
+    check('Only the image beyond the budget is reported in the diagnostics', placeholders(complete) === 1);
+    const event = page.waitForEvent('download');
+    await page.getByRole('button', {name: 'Download HTML + assets', exact: true}).click();
+    const zip = unzipSync(await fs.readFile(await (await event).path()));
+    const reused = Object.keys(zip).filter(filename => filename.endsWith('.jpg')).map(filename => crypto.createHash('sha256').update(Buffer.from(zip[filename])).digest('hex'));
+    assert.deepEqual(reused.sort(), [progressive.expectedAsset.sha256, profiled.expectedAsset.sha256].sort());
+    check('The downloaded JPEG files keep the bytes of their PDF image streams, the second without its profile segment');
+    await screenshot('wasm-photographs');
+    complete.passed = true;
+
+    const partial = await convert('import-images-damaged.pdf', damaged);
+    assert.equal(partial.htmlSha256, expected.damaged);
+    check('A damaged image: WebAssembly returns the exact native HTML');
+    assert.deepEqual(partial.images.map(image => image.type), [progressive.expectedMediaType, profiled.expectedMediaType, 'image/gif', 'image/gif']);
+    check('A damaged image keeps a placeholder with its display size, beside the reused images',
+      partial.images[2].width === complete.images[2].width && partial.images[2].height === complete.images[2].height && Number(partial.images[2].width) > 1);
+    const messages = reported(partial);
+    check('A damaged image is reported in the diagnostics instead of rejecting the document',
+      messages.length === 2 && messages[0] !== beyondBudget && messages[1] === beyondBudget && placeholders(partial) === 2);
+    check('The text that follows the images is still converted', partial.followingText === inventory.pdf.followingText && complete.followingText === partial.followingText);
+    await screenshot('wasm-damaged-photograph');
+    partial.passed = true;
   }
   async startupVocabularyChecks(page, assetBase, check, record) {
     const evidence = await page.evaluate(async moduleUrl => {

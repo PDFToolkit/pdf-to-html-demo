@@ -97,6 +97,10 @@ jobs:
           sudo apt-get install --yes poppler-utils qpdf
           python -m pip install --require-hashes -r tools/validation-requirements.txt
       - run: node node_modules/playwright/cli.js install --with-deps chromium firefox
+      - name: Independently verify the import fixture and its native conversion
+        run: |
+          python tools/build_import_fixture.py --check
+          python tools/validate_import_fixture.py --report _build/import-fixture.json
       - name: Build the exact application revision
         run: python tools/build_demo.py --revision "$GITHUB_SHA" --output dist --html-source ../html-source
       - name: Independently verify the generated PDFs, HTML and asset provenance

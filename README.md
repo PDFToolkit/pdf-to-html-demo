@@ -212,6 +212,8 @@ php tests/inspection.php
 python3 -m venv _build/validation-venv
 _build/validation-venv/bin/python -m pip install --require-hashes -r tools/validation-requirements.txt
 _build/validation-venv/bin/python tools/validate_demo.py dist --report _build/validation.json
+_build/validation-venv/bin/python tools/build_import_fixture.py --check
+_build/validation-venv/bin/python tools/validate_import_fixture.py --report _build/import-fixture.json
 node tests/browser.cjs --base-url http://localhost:8080/ --output _build/browser
 ```
 
@@ -221,6 +223,19 @@ independent oracle uses pypdf, HTML5lib, Pillow and a fresh Poppler rendering to
 check real structure, table/MathML/form/signature mappings, complete asset hashes
 and both PDF and HTML previews. It does not infer universal conversion, pixel
 identity across system fonts, accessibility certification or certificate trust.
+
+`tests/Fixtures/import-images.pdf` is a hand-written tagged PDF of four original
+JPEG images, one for each outcome of an imported image: reused as it is, reused
+without its colour profile, decoded, and replaced because its samples exceed the
+instruction budget. `tools/build_import_fixture.py --check` rebuilds it byte for
+byte. `tools/validate_import_fixture.py` reads it with qpdf, pypdf and Pillow,
+converts it through the native bridge and compares the result with its own
+marker walk and with Pillow's decoding. The same PDF with one damaged image is
+its negative control: qpdf and Pillow must refuse that image, and the conversion
+must keep the document. The browser checks import both files and expect the
+exact native HTML from WebAssembly. A refusal before decoding and a refusal
+after decoding give the same result here; the converter's own tests tell them
+apart.
 
 The browser checks exercise the real WebAssembly engine, compare returned bytes
 with native conversion, inspect the gallery, forms, MathML and signatures, test
